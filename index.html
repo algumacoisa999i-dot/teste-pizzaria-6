@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pizzaria Turbo PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,sans-serif}
+
+body{
+background:linear-gradient(180deg,#0b1220,#0f172a);
+color:white;
+overflow-x:hidden;
+}
+
+/* HEADER */
+header{
+position:fixed;
+top:0;
+width:100%;
+background:#111827;
+padding:15px 20px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+z-index:1000;
+box-shadow:0 5px 20px rgba(0,0,0,0.5);
+}
+
+.logo{
+font-weight:900;
+font-size:22px;
+color:#fff;
+}
+
+.cart-btn{
+background:#ff6a00;
+padding:10px 18px;
+border-radius:30px;
+cursor:pointer;
+font-weight:700;
+transition:0.3s;
+}
+
+.cart-btn:hover{
+transform:scale(1.1);
+}
+
+/* HERO */
+.hero{
+margin-top:90px;
+text-align:center;
+padding:20px;
+}
+
+.pizza-hero{
+width:180px;
+animation:spin 8s linear infinite;
+filter:drop-shadow(0 20px 20px rgba(0,0,0,0.6));
+}
+
+@keyframes spin{
+from{transform:rotate(0deg);}
+to{transform:rotate(360deg);}
+}
+
+/* GRID */
+.container{
+padding:20px;
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+gap:20px;
+}
+
+.card{
+background:#1e293b;
+border-radius:25px;
+overflow:hidden;
+position:relative;
+transition:0.3s;
+}
+
+.card:hover{
+transform:translateY(-8px);
+}
+
+.card img{
+width:100%;
+height:150px;
+object-fit:cover;
+background:white;
+padding:10px;
+border-bottom:3px solid #ff6a00;
+}
+
+.card-content{
+padding:15px;
+}
+
+.price{
+color:#ff6a00;
+font-weight:700;
+margin:5px 0;
+}
+
+button{
+width:100%;
+padding:8px;
+border:none;
+border-radius:20px;
+background:#ff6a00;
+color:white;
+cursor:pointer;
+font-weight:600;
+}
+
+/* OVERLAY */
+.overlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+display:none;
+z-index:1500;
+}
+
+/* CART */
+.cart{
+position:fixed;
+right:-350px;
+top:0;
+width:330px;
+height:100%;
+background:#111827;
+padding:20px;
+transition:0.4s;
+z-index:2000;
+overflow:auto;
+}
+
+.cart.active{
+right:0;
+}
+
+.close{
+text-align:right;
+cursor:pointer;
+font-size:20px;
+margin-bottom:10px;
+}
+
+.cart-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin:10px 0;
+}
+
+.qty{
+display:flex;
+align-items:center;
+gap:5px;
+}
+
+.qty button{
+width:25px;
+height:25px;
+padding:0;
+border-radius:50%;
+}
+
+.remove{
+color:red;
+cursor:pointer;
+font-size:12px;
+}
+
+.total{
+margin-top:15px;
+font-size:18px;
+font-weight:700;
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🍕 Pizzaria Turbo</div>
+<div class="cart-btn" onclick="openCart()">🛒 Carrinho</div>
+</header>
+
+<div class="hero">
+<h2>Entrega rápida • Sabor explosivo</h2>
+<img src="img/calabresa.jpg" class="pizza-hero">
+</div>
+
+<div class="container" id="menu"></div>
+
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+
+<div class="cart" id="cart">
+<div class="close" onclick="closeCart()">✖</div>
+<h2>Seu Pedido</h2>
+<div id="cart-items"></div>
+<div class="total">Total: R$ <span id="total">0.00</span></div>
+</div>
+
+<script>
+const pizzas=[
+{name:"Calabresa",img:"img/calabresa.jpg",price:50},
+{name:"Quatro Queijos",img:"img/quatro.jpg",price:60},
+{name:"Portuguesa",img:"img/portuguesa.jpg",price:55},
+{name:"Frango Catupiry",img:"img/frango.jpg",price:58},
+{name:"Marguerita",img:"img/marguerita.jpg",price:48},
+{name:"Pepperoni",img:"img/pepperoni.jpg",price:62},
+{name:"Napolitana",img:"img/napolitana.jpg",price:57}
+];
+
+let cart=[];
+let total=0;
+
+const menu=document.getElementById("menu");
+
+pizzas.forEach((pizza,i)=>{
+menu.innerHTML+=`
+<div class="card">
+<img src="${pizza.img}">
+<div class="card-content">
+<h3>${pizza.name}</h3>
+<div class="price">R$ ${pizza.price.toFixed(2)}</div>
+<button onclick="add(${i})">Adicionar</button>
+</div>
+</div>`;
+});
+
+function add(i){
+let item=cart.find(p=>p.id===i);
+if(item){
+item.qty++;
+}else{
+cart.push({id:i,name:pizzas[i].name,price:pizzas[i].price,qty:1});
+}
+updateCart();
+}
+
+function updateCart(){
+let html="";
+total=0;
+cart.forEach(item=>{
+total+=item.price*item.qty;
+html+=`
+<div class="cart-item">
+<div>
+<strong>${item.name}</strong><br>
+<span class="remove" onclick="removeItem(${item.id})">Remover</span>
+</div>
+<div class="qty">
+<button onclick="changeQty(${item.id},-1)">-</button>
+${item.qty}
+<button onclick="changeQty(${item.id},1)">+</button>
+</div>
+</div>`;
+});
+document.getElementById("cart-items").innerHTML=html;
+document.getElementById("total").innerText=total.toFixed(2);
+}
+
+function changeQty(id,val){
+let item=cart.find(p=>p.id===id);
+item.qty+=val;
+if(item.qty<=0){
+cart=cart.filter(p=>p.id!==id);
+}
+updateCart();
+}
+
+function removeItem(id){
+cart=cart.filter(p=>p.id!==id);
+updateCart();
+}
+
+function openCart(){
+document.getElementById("cart").classList.add("active");
+document.getElementById("overlay").style.display="block";
+}
+
+function closeCart(){
+document.getElementById("cart").classList.remove("active");
+document.getElementById("overlay").style.display="none";
+}
+</script>
+
+</body>
+</html>
